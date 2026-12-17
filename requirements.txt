@@ -1,0 +1,21 @@
+# Web UI
+streamlit>=1.52
+# Embeddings (runs on your computer, no GPU needed)
+fastembed>=0.5
+numpy
+# File readers
+pypdfium2>=4.30
+rapidocr-onnxruntime>=1.2.3
+pillow
+pandas>=2.0
+openpyxl
+xlrd>=2.0
+python-docx
+python-pptx
+beautifulsoup4
+# AI models
+openai>=1.40
+anthropic>=0.40
+python-dotenv
+# Tests
+pytest
