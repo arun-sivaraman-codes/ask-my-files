@@ -1,5 +1,10 @@
 # Web UI
 streamlit>=1.52
+# Web API (lesson 15)
+fastapi>=0.115
+uvicorn
+python-multipart
+httpx
 # Embeddings (runs on your computer, no GPU needed)
 fastembed>=0.5
 numpy

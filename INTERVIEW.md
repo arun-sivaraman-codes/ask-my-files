@@ -101,6 +101,12 @@ When a question needs several steps, or the next search depends on the last resu
 **29. Which framework or vector database would you choose?**
 Frameworks save time on connectors and standard flows, but hide the prompts and add dependencies. For storage, start with what you already run, such as Postgres with pgvector. Move to a dedicated database when scale, filtering or speed demands it.
 
+**30. How would you offer RAG as a service?**
+As an HTTP API, separate from any screen. Mine has endpoints for files and questions, checks input with Pydantic, returns sources with each answer, and can stream. For production I'd add sign-in, rate limits and background jobs for uploads. *Lesson 15*
+
+**31. `async def` or `def` in FastAPI?**
+`async def` when the function mostly waits and uses libraries that support `await`. A plain `def` for blocking or heavy work, because FastAPI runs it in a thread. Blocking code inside `async def` freezes every other request. For heavy CPU work, use separate worker processes. *Lesson 15*
+
 ## Design question: RAG for 1 million company documents
 
 Draw it in this order, and talk about trade-offs:

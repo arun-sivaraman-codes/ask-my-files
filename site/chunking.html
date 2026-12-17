@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>RAG lesson: chunking</title>
+<meta name="claude:search" content="An interactive lesson on chunking, one step of Retrieval-Augmented Generation (RAG). Move sliders for chunk size and overlap and watch a document get cut into highlighted pieces, ask a question to see which piece search finds, complete three challenges, and copy the Python code. Cobalt page with a white paper sheet and highlighter colours. Also known as a text splitter playground or chunk visualizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Schibsted+Grotesk:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12141f);--ink:light-dark(#14172b,#eceefa);--soft:light-dark(#565b78,#a9aecb);--line:light-dark(#d5d8e8,#343850);
+--cob:light-dark(#2340d9,#1a2a8c);--paper:light-dark(#fff,#1b1e2e);--y:light-dark(#ffef7a,#6b5f00);--p:light-dark(#ffc4dc,#7a2a50);--a:light-dark(#b4ecf2,#0f5a66);--hit:light-dark(#14172b,#fff);--ok:light-dark(#0b6b3a,#7fe0a8);--no:light-dark(#b3172b,#ff9aa6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Schibsted Grotesk",Arial,sans-serif;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(32px,4.6vw,50px);font-weight:800}h2{font-size:clamp(26px,3vw,36px)}h3{font-size:20px}
+p{margin:0;max-width:66ch}.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+button,select,input,textarea{font:inherit;color:inherit}:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.lab{background:var(--cob);color:#fff}.lab .in{display:grid;gap:24px clamp(24px,4vw,56px);grid-template:"t s" auto "c s" auto "q s" 1fr / minmax(0,400px) minmax(0,1fr)}
+.t{grid-area:t}.t p{margin-top:12px}.c{grid-area:c;display:grid;gap:18px}.q{grid-area:q}.s{grid-area:s}
+.row{display:flex;justify-content:space-between;gap:12px;font-weight:700}.row output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:#ffef7a;display:block}
+.lab select,.lab textarea,.lab input[type=text]{width:100%;min-height:44px;padding:9px 12px;border:0;border-radius:4px;background:#fff;color:#14172b;font-size:16px}
+.lab textarea{height:130px;resize:vertical}.lab label{display:block;font-weight:700;margin-bottom:6px}
+.own{display:grid;gap:8px}.own[hidden]{display:none}.own small{font-size:14px}
+.sheet{background:var(--paper);color:var(--ink);padding:clamp(18px,3vw,40px);box-shadow:0 18px 0 -8px rgb(0 0 0/.22);border-radius:2px}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:16px;font-size:15px;color:var(--soft)}
+.doc{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85}
+.doc mark{color:inherit;padding:3px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.k0{background:var(--y)}.k1{background:var(--p)}.k2{background:var(--a)}
+.doc .two{background:repeating-linear-gradient(135deg,var(--c1) 0 6px,var(--c2) 6px 12px)}
+.doc .hit{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.doc b{font:700 13px/1 "Schibsted Grotesk",Arial,sans-serif;background:var(--ink);color:var(--paper);padding:3px 6px;border-radius:3px;margin:0 4px 0 2px;vertical-align:2px}
+.ans{margin-top:14px;background:rgb(0 0 0/.24);padding:16px;border-radius:4px}.ans strong{display:block;font-size:18px}.ans q{display:block;quotes:none;margin-top:10px;background:var(--paper);color:var(--ink);padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;font-size:16px}
+.ans p{margin-top:10px;font-size:16px}
+@media(max-width:860px){.lab .in{grid-template:"t" "c" "s" "q" / minmax(0,1fr)}}
+</style>
+<section class="band lab"><div class="in">
+<div class="t"><h1>Cut a document so that search can use it</h1><p>RAG gives an AI model only the few pieces of your files that match the question. Those pieces are called chunks. Move the sliders and watch the cuts.</p></div>
+<div class="c">
+<div><label for="src">Document</label><select id="src"><option value="sample">Sample: employee handbook</option><option value="own">Use my own text</option></select></div>
+<div class="own" id="ownbox" hidden><label for="own">Paste your text, up to 20,000 characters</label><textarea id="own"></textarea><small>It stays in your browser. Nothing is uploaded.</small></div>
+<div><div class="row"><label for="size">Chunk size</label><output id="sizeo"></output></div><input type="range" id="size" min="80" max="1200" step="20" value="200"></div>
+<div><div class="row"><label for="over">Overlap</label><output id="overo"></output></div><input type="range" id="over" min="0" max="200" step="10" value="40"></div>
+</div>
+<div class="s"><div class="sheet"><div class="top"><span id="stat"></span><span>Striped text is in more than one chunk. Underlined is the chunk found.</span></div><div class="doc" id="doc"></div></div></div>
+<div class="q"><label for="ask">Ask a question</label><select id="ask"></select><input type="text" id="free" aria-label="Your own question" placeholder="Type a question about your text" hidden>
+<div class="ans" aria-live="polite"><strong id="verdict"></strong><q id="found"></q><p id="why"></p></div></div>
+</div></section>
+
+<style>
+.break{background:#ffe94a;color:#14172b}.tasks{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:24px clamp(24px,4vw,56px);grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.tasks li{border-top:3px solid #14172b;padding-top:14px}.tasks p{margin-top:8px}.tasks span{display:block;margin-top:10px;font-weight:700}
+.break :focus-visible{outline-color:#14172b}
+</style>
+<section class="band break"><div class="in"><h2>Now break it</h2><p style="margin-top:10px">Use the sample handbook. Each challenge is marked when you do it.</p>
+<ol class="tasks">
+<li><h3>Lose an answer</h3><p>Choose a question, then make the chunks smaller until the chunk that search finds no longer holds the whole answer.</p><span id="d0">Not done yet</span></li>
+<li><h3>Repair it with overlap</h3><p>Set the overlap to 0 and find a question that fails. Keep the same chunk size and raise the overlap until the question works.</p><span id="d1">Not done yet</span></li>
+<li><h3>Find the sweet spot</h3><p>Find the smallest chunk size that answers all five questions. Any overlap is allowed. The table below helps.</p><span id="d2">Not done yet</span></li>
+</ol></div></section>
+
+<style>
+.cost p{margin-top:10px}.bars{margin-top:24px;display:grid;gap:4px}
+.bars button,.bars .hd{display:grid;grid-template-columns:72px 92px minmax(0,1fr);gap:16px;align-items:center;min-height:44px;width:100%;border:0;background:none;text-align:left;padding:4px 8px;border-radius:4px;font-variant-numeric:tabular-nums}
+.bars .hd{font-size:15px;color:var(--soft);min-height:0}.bars button{cursor:pointer}.bars button:hover{background:light-dark(#eef0fb,#1f2337)}.bars [aria-pressed=true]{background:var(--y)!important}
+.bars .b{display:flex;align-items:center;gap:8px}.bars i{display:block;height:20px;background:var(--cob);flex:none}:root[data-theme=dark] .bars i{background:#7f92ff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bars i{background:#7f92ff}}
+</style>
+<section class="band cost"><div class="in"><h2>Small chunks miss answers, big chunks send extra text</h2>
+<p>For each size, this counts how many of the five questions are fully answered by the first chunk found, and how much text that chunk sends to the model. You pay for that text on every question, and unrelated text can distract the model. Select a row to use that size.</p>
+<div class="bars" id="bars"></div></div></section>
+
+<style>
+.code{background:light-dark(#eef0fb,#191c2b)}.code .hd2{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+.copy{min-height:44px;padding:8px 20px;border:0;border-radius:4px;background:var(--cob);color:#fff;font-weight:700;cursor:pointer}
+pre{margin:20px 0 0;background:#14172b;color:#eceefa;padding:20px;border-radius:4px;font:15px/1.6 Consolas,Menlo,monospace;tab-size:4}
+</style>
+<section class="band code"><div class="in"><div class="hd2"><h2>The Python code</h2><button class="copy" id="copy">Copy code</button></div>
+<p style="margin-top:10px">This is the function behind the sliders. It needs no libraries. Save it as <code>chunker.py</code> and run it.</p>
+<pre id="py" tabindex="0">import re
+
+
+def split_text(text, size=1000, overlap=150):
+    """Cut text into pieces of at most `size` characters.
+    Each piece repeats up to `overlap` characters of the one before."""
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+
+    chunks, start = [], 0
+    while start &lt; len(text):
+        end = min(start + size, len(text))
+        if end &lt; len(text):
+            end = natural_break(text, start, end)
+        chunks.append(text[start:end].strip())
+        if end >= len(text):
+            break
+        # Step back for the overlap, then forward to the start of a word.
+        next_start = max(end - overlap, start + 1)
+        while next_start &lt; end and not text[next_start - 1].isspace():
+            next_start += 1
+        start = next_start
+    return [c for c in chunks if c]
+
+
+def natural_break(text, start, end):
+    """Prefer to cut at a paragraph, then a line, a sentence, a word."""
+    earliest = start + (end - start) // 2
+    for mark in ("\n\n", "\n", ". ", " "):
+        position = text.rfind(mark, earliest, end)
+        if position != -1:
+            return position + len(mark)
+    return end
+
+
+if __name__ == "__main__":
+    sample = "First idea. It needs two sentences.\n\nSecond idea. So does this one."
+    for number, chunk in enumerate(split_text(sample, size=50, overlap=10), start=1):
+        print(number, repr(chunk))
+</pre></div></section>
+
+<style>
+.end{background:var(--cob);color:#fff}.end .in{display:grid;gap:36px clamp(24px,5vw,72px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+details{border-top:1px solid rgb(255 255 255/.45);padding:14px 0}summary{cursor:pointer;font-weight:700;min-height:32px}details p{margin-top:8px}
+.path{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.path li{padding:7px 13px;border:1px solid rgb(255 255 255/.5);border-radius:3px}.path .now{background:#ffe94a;color:#14172b;border-color:#ffe94a;font-weight:700}
+</style>
+<section class="band end"><div class="in">
+<div><h2>Say it in an interview</h2><p style="margin:10px 0 16px">Answer aloud first. Then open the answer.</p>
+<details><summary>How do you choose the chunk size?</summary><p>By measuring. I write questions with known answers, try several sizes, and take the smallest one that still finds complete answers. One or two paragraphs with some overlap is a good place to start.</p></details>
+<details><summary>What does overlap solve, and what does it cost?</summary><p>It keeps a fact findable when it falls across a cut. The cost is more chunks to store and search, and repeated text in the results.</p></details>
+<details><summary>A chunk says “It must be returned within 5 days.” What is wrong?</summary><p>“It” has lost its meaning. Cut at headings or paragraphs, put the heading in front of each chunk, or search small chunks and give the model the section around them.</p></details></div>
+<div><h2>Where this step fits</h2><p style="margin-top:10px">This is a preview with one lesson. The other steps aren't built yet.</p>
+<ol class="path"><li>Read</li><li class="now">Chunk</li><li>Embed</li><li>Store</li><li>Search</li><li>Answer</li><li>Measure</li><li>Advanced</li></ol>
+<p style="margin-top:20px">This page finds chunks with keyword search (BM25). Searching by meaning comes with the Embed lesson.</p></div>
+</div></section>
+
+<script>
+{
+/*LOGIC*/
+const SAMPLE=`Annual leave
+
+Every employee receives 18 days of paid annual leave each calendar year. Up to 5 unused days move to the next year and must be taken before 31 March. Leave of more than 5 days in a row needs approval from your manager at least 3 weeks in advance.
+
+Remote work
+
+After the first 3 months, employees may work remotely for part of the week. Agree on the days with your team and write them in the shared calendar. The limit is 2 days a week, and Tuesday is an office day for everyone.
+
+Laptops
+
+You receive a laptop in your first week. Keep it locked when you leave your desk, and report any damage to the IT team on the same day. When you leave the company, it must be returned within 5 days.
+
+Business trips
+
+Book trains and hotels through the travel desk. For a business trip you can also claim meals. Keep every receipt and send your claim within 30 days. The maximum is INR 1,500 a day.
+
+Leaving the company
+
+Tell your manager in writing when you want to resign. The notice period depends on your contract. It is 60 days for permanent employees and 15 days during probation.`;
+// need: what one chunk must contain to answer without guessing
+const QS=[
+{q:"How many days of annual leave do I get?",need:["annual leave","18 days"]},
+{q:"How many days a week can I work remotely?",need:["remote","2 days a week"]},
+{q:"When must I return my laptop?",need:["laptop","within 5 days"]},
+{q:"How much can I claim for meals on a business trip?",need:["meals","INR 1,500 a day"]},
+{q:"What is the notice period during probation?",need:["notice period","15 days during probation"]}];
+const clean=t=>t.replace(/\r\n?/g,"\n").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+function brk(t,s,e){const lo=s+Math.floor((e-s)/2);for(const m of["\n\n","\n",". "," "]){const p=t.lastIndexOf(m,e-m.length);if(p>=lo)return p+m.length}return e}
+function split(t,size,over){const out=[];let s=0;while(s<t.length){let e=Math.min(s+size,t.length);if(e<t.length)e=brk(t,s,e);if(t.slice(s,e).trim())out.push({s,e,text:t.slice(s,e).trim()});if(e>=t.length)break;let n=Math.max(e-over,s+1);while(n<e&&!/\s/.test(t[n-1]))n++;s=n}return out}
+const STOP=new Set("a an and are as at be by can do does for from how i in is it its me my must of on or our that the their there this to was we what when where which who will with you your many much get".split(" "));
+const words=t=>(t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>!STOP.has(w)).map(w=>w.length>4?w.replace(/(ing|ely|ed|es|e|s)$/,""):w);
+function rank(chunks,q){const d=chunks.map(c=>words(c.text)),avg=d.reduce((a,x)=>a+x.length,0)/d.length||1,qs=[...new Set(words(q))];
+const sc=d.map(x=>qs.reduce((a,w)=>{const f=x.filter(y=>y===w).length;if(!f)return a;const n=d.filter(y=>y.includes(w)).length;return a+Math.log(1+(d.length-n+.5)/(n+.5))*f*2.2/(f+1.2*(.25+.75*x.length/avg))},0));
+const best=sc.indexOf(Math.max(...sc));return sc[best]>0?best:-1}
+const missing=(text,q)=>q.need.filter(n=>!text.toLowerCase().includes(n.toLowerCase()));
+function exam(size,over){const c=split(SAMPLE,size,over);let ok=0,sent=0;for(const q of QS){const i=rank(c,q.q);if(i<0)continue;sent+=c[i].text.length;if(!missing(c[i].text,q).length)ok++}return{ok,sent:Math.round(sent/QS.length),n:c.length}}
+function sweet(){for(let s=80;s<=1200;s+=20)for(let o=0;o<=Math.min(200,s/2);o+=10)if(exam(s,o).ok===QS.length)return s}
+/*END*/
+const $=i=>document.getElementById(i),done=[0,0,0],failed=new Set(),best=sweet();let moved=false;
+const opt=()=>({size:+$("size").value,over:+$("over").value});
+$("ask").innerHTML=QS.map((x,i)=>`<option value="${i}">${x.q}</option>`).join("");$("ask").value="2";
+function draw(){
+ const own=$("src").value==="own";$("ownbox").hidden=!own;$("ask").hidden=own;$("free").hidden=!own;document.querySelector(".q label").htmlFor=own?"free":"ask";
+ const size=+$("size").value;$("over").max=Math.min(200,Math.floor(size/20)*10);const over=+$("over").value;
+ $("sizeo").textContent=size+" characters";$("overo").textContent=over+" characters";
+ const t=own?clean($("own").value.slice(0,20000)):SAMPLE,c=split(t,size,over),q=own?$("free").value:QS[$("ask").value].q,h=c.length&&q?rank(c,q):-1;
+ $("stat").textContent=c.length?`${c.length} chunk${c.length>1?"s":""}, ${t.length.toLocaleString("en")} characters`:"Paste some text to start";
+ const cut=[...new Set(c.flatMap(x=>[x.s,x.e]))].sort((a,b)=>a-b),doc=$("doc");doc.textContent="";
+ for(let i=0;i<cut.length-1;i++){const a=cut[i],z=cut[i+1],inn=c.map((x,k)=>k).filter(k=>c[k].s<=a&&c[k].e>=z);
+  const st=c.findIndex(x=>x.s===a);if(st>=0){const b=document.createElement("b");b.textContent=st+1;doc.append(b)}
+  const m=document.createElement("mark");m.textContent=t.slice(a,z);if(inn.length>1){const v=["--y","--p","--a"];m.className="two";m.style.setProperty("--c1",`var(${v[inn[0]%3]})`);m.style.setProperty("--c2",`var(${v[inn[1]%3]})`)}else if(inn.length)m.className="k"+inn[0]%3;
+  if(inn.includes(h))m.className+=" hit";doc.append(m)}
+ const V=$("verdict"),W=$("why"),F=$("found");F.hidden=h<0;F.textContent=h<0?"":c[h].text;
+ if(own){V.textContent=h<0?(q?"No chunk contains these words":"Type a question to search your text"):`Search finds chunk ${h+1}`;W.textContent=h<0?"":"Could you answer the question from this chunk alone? If not, change the size or the overlap."}
+ else{const miss=h<0?QS[$("ask").value].need:missing(c[h].text,QS[$("ask").value]);
+  V.textContent=miss.length?`Chunk ${h+1} doesn't hold the whole answer`:`Chunk ${h+1} holds the whole answer`;
+  W.textContent=miss.length?`Missing here: “${miss.join("” and “")}”. The document has it, but the model wouldn't see it.`:`The model gets ${c[h].text.length} characters, and they're enough to answer.`;
+  const key=size+"/"+$("ask").value;
+  if(moved){if(miss.length){done[0]=1;if(over===0)failed.add(key)}else if(over>0&&failed.has(key))done[1]=1;
+   if(size<=best&&exam(size,over).ok===QS.length)done[2]=1}
+  done.forEach((d,i)=>$("d"+i).textContent=d?["Done. The text is still in the file, but search can't give it to the model.","Done. The repeated text put the fact and its context back in one chunk.",`Done. ${best} characters is the smallest size that works for this document. Another document needs another size.`][i]:"Not done yet")}
+ const S=[100,160,200,300,400,600,900,1200],R=S.map(s=>exam(s,Math.min(over,Math.floor(s/20)*10))),mx=Math.max(...R.map(r=>r.sent));
+ const had=document.activeElement?.dataset?.s;
+ $("bars").innerHTML=`<div class="hd"><span>Size</span><span>Answered</span><span>Characters sent per question</span></div>`+S.map((s,i)=>`<button data-s="${s}" aria-pressed="${s===size}"><span>${s}</span><span>${R[i].ok} of 5</span><span class="b"><i style="width:${R[i].sent/mx*64}%"></i>${R[i].sent}</span></button>`).join("");
+ if(had)$("bars").querySelector(`[data-s="${had}"]`)?.focus();
+}
+for(const i of["src","own","size","over","ask","free"])$(i).addEventListener("input",()=>{moved=true;draw()});
+$("bars").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("size").value=b.dataset.s;moved=true;$("size").dispatchEvent(new Event("input",{bubbles:true}))}});
+$("copy").addEventListener("click",async()=>{const b=$("copy");try{await navigator.clipboard.writeText($("py").textContent);b.textContent="Copied"}catch{const r=document.createRange();r.selectNodeContents($("py"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Selected. Press Ctrl+C or Cmd+C"}setTimeout(()=>b.textContent="Copy code",2500)});
+draw();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>

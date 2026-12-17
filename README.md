@@ -40,6 +40,12 @@ Start the app:
 streamlit run app.py
 ```
 
+Or start the web API, and try it at http://localhost:8000/docs:
+
+```bash
+uvicorn api:app --reload
+```
+
 Add the files from `samples/` first. The first upload downloads the embedding model (about 70 MB).
 
 ## Learn it step by step
@@ -64,6 +70,8 @@ Do one lesson at a time: read the lesson, run it, read the code it points to, th
 | `12_evaluate_answers.py` | MRR, correctness, faithfulness | Yes |
 | `13_agent.py` | Agentic RAG: a search loop from scratch | Yes |
 | `14_security.py` | Prompt injection and permissions | One part |
+| **Build on it** | | |
+| `15_api.py` | A web API with FastAPI | |
 
 Run a lesson with `python lessons/1_read.py`. Then practise with [INTERVIEW.md](INTERVIEW.md).
 
@@ -74,6 +82,8 @@ In the app, open **How this answer was made** under any answer. It shows the sea
 | File | Job |
 |---|---|
 | `rag/pipeline.py` | The whole flow. Start reading here |
+| `app.py` | The web UI (Streamlit) |
+| `api.py` | The web API (FastAPI) |
 | `rag/readers.py`, `chunker.py`, `embedder.py`, `store.py`, `search.py` | Steps 1 to 5 |
 | `rag/tables.py` | Spreadsheets with SQL |
 | `rag/llm.py` | Talking to Ollama, Claude or OpenAI |
@@ -87,7 +97,7 @@ In the app, open **How this answer was made** under any answer. It shows the sea
 - Pictures inside a PDF or Word file are skipped. Upload them as images.
 - OCR is for printed text, mostly English. Handwriting is unreliable.
 - For files in other languages, choose the multilingual `EMBED_MODEL` in `.env` and re-index.
-- Anyone who can open the app can see all files. It only listens on your own computer. Don't put it online without adding sign-in.
+- Anyone who can open the app or the API can see all files. It only listens on your own computer. Don't put it online without adding sign-in.
 
 ## Ideas for next versions
 
