@@ -51,6 +51,7 @@ def read_pdf(path: Path) -> ParsedFile:
 
     out = ParsedFile("pdf")
     scanned = []
+    empty = []
     with PDF_LOCK:
         try:
             pdf = pdfium.PdfDocument(path)
@@ -64,10 +65,14 @@ def read_pdf(path: Path) -> ParsedFile:
                     scanned.append(str(number))
                 if text:
                     out.sections.append(Section(text, f"page {number}"))
+                else:
+                    empty.append(str(number))
         finally:
             pdf.close()
     if scanned:
         out.notes.append(f"Read with OCR because there was little or no text: page {', '.join(scanned)}")
+    if empty:
+        out.notes.append(f"No text found, so not searchable: page {', '.join(empty)}")
     return out
 
 
